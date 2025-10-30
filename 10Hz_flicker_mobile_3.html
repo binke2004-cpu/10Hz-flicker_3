@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10 Hz 黑白闪烁（Safari兼容版·30分钟自动停止）</title>
+<style>
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background: black;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.4rem;
+    user-select: none;
+    transition: background 0s;
+  }
+  #start {
+    padding: 1em 2em;
+    border: 2px solid white;
+    border-radius: 10px;
+    background: none;
+    color: white;
+    font-size: 1.2em;
+  }
+  #start:active {
+    background: white;
+    color: black;
+  }
+</style>
+</head>
+<body>
+  <button id="start">开始 10 Hz 闪烁（30分钟自动停止）</button>
+
+<script>
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+let flickering = false;
+let lastTime = 0;
+let isWhite = false;
+let stopTimer = null;
+
+function stopFlicker() {
+  flickering = false;
+  document.body.style.backgroundColor = 'black';
+  document.body.innerHTML = '<p style="color:white;">闪烁已停止（已达30分钟或手动停止）</p>';
+  clearTimeout(stopTimer);
+}
+
+function flickerRAF(timestamp) {
+  if (!flickering) return;
+  if (timestamp - lastTime > 100) { // 10 Hz = 100 ms
+    document.body.style.backgroundColor = isWhite ? 'black' : 'white';
+    isWhite = !isWhite;
+    lastTime = timestamp;
+  }
+  requestAnimationFrame(flickerRAF);
+}
+
+function flickerInterval() {
+  if (!flickering) return;
+  document.body.style.backgroundColor = isWhite ? 'black' : 'white';
+  isWhite = !isWhite;
+}
+
+document.getElementById('start').addEventListener('click', () => {
+  document.getElementById('start').style.display = 'none';
+  flickering = true;
+
+  // 启动闪烁
+  if (isIOS) {
+    requestAnimationFrame(flickerRAF);
+  } else {
+    setInterval(flickerInterval, 100);
+  }
+
+  // 设置30分钟自动停止
+  stopTimer = setTimeout(stopFlicker, 1800 * 1000);
+
+  // 点击屏幕任意位置可提前停止
+  document.body.addEventListener('click', stopFlicker, { once: true });
+});
+</script>
+</body>
+</html>
